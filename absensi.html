@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Absensi Sekolah Karakter Baitul A'laa</title>
+
+<!-- ZXing (barcode scanner) -->
+<script src="https://unpkg.com/@zxing/browser@0.0.9/umd/index.min.js"></script>
+
+<style>
+  :root{
+    --bg:#6e77e6;
+    --card:#ffffff;
+    --accent:#5a3ce6;
+    --green:#14b88f;
+    --purple:#6f3be6;
+    --muted:#f2f4f8;
+    --danger:#ff6b6b;
+  }
+  *{box-sizing:border-box;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+  body{margin:0;background:linear-gradient(180deg,var(--bg) 0%, #6a73d8 100%);min-height:100vh;padding:28px;display:flex;align-items:flex-start;justify-content:center;}
+  .app{width:100%;max-width:1100px;}
+  .card{background:var(--card);border-radius:12px;padding:22px;box-shadow:0 8px 20px rgba(0,0,0,0.15);margin-bottom:20px;}
+  .center{display:flex;align-items:center;justify-content:center;}
+  /* login */
+  .login-wrap{max-width:520px;margin:24px auto;padding:36px;border-radius:12px;text-align:center;}
+  .brand{font-weight:700;font-size:22px;margin-top:8px;}
+  .sub{color:#666;margin-bottom:18px;}
+  label{display:block;text-align:left;margin:8px 2px;color:#333;font-weight:600;}
+  input[type="text"], input[type="password"]{width:100%;padding:14px;border-radius:8px;border:1px solid #e4e7ee;margin-top:6px;}
+  .btn{display:inline-block;padding:12px 18px;border-radius:10px;background:var(--accent);color:#fff;border:0;font-weight:700;cursor:pointer;}
+  .btn.ghost{background:#868b98;color:#fff;}
+  .btn.red{background:var(--danger);}
+  .row{display:flex;gap:12px;align-items:center;}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;}
+  .school-title{font-size:20px;font-weight:800;}
+  .school-sub{color:#5a5f6a;font-size:13px;margin-top:2px;}
+  .meta-cards{display:flex;gap:18px;margin-top:18px;flex-wrap:wrap;}
+  .meta{flex:1;min-width:200px;padding:18px;border-radius:10px;color:#fff;background:linear-gradient(90deg,#2fb6ff,#6f3be6);display:flex;flex-direction:column;justify-content:center;}
+  .meta.green{background:linear-gradient(90deg,#12b88f,#0fa479);}
+  .meta .title{font-weight:800;font-size:18px;}
+  .meta .sub{opacity:0.9;margin-top:8px;font-weight:600;}
+  .days{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .day{padding:8px 12px;border-radius:8px;background:#f0f1f8;border:1px solid rgba(0,0,0,0.03);cursor:pointer;font-weight:700;color:#333;}
+  .day.disabled{opacity:0.45;cursor:not-allowed;}
+  .day.active{background:var(--accent);color:#fff;box-shadow:0 4px 10px rgba(90,60,240,0.12);}
+  /* content area */
+  .tabs{display:flex;gap:18px;margin-top:16px;border-bottom:1px solid #eee;padding-bottom:8px;}
+  .tab{cursor:pointer;padding:10px 6px;font-weight:700;color:#444;}
+  .tab.active{color:var(--accent);border-bottom:3px solid var(--accent);}
+  .controls{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap;}
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px;}
+  .stat{padding:18px;border-radius:8px;background:#f6faf6;text-align:center;}
+  .table{width:100%;border-collapse:collapse;margin-top:16px;}
+  .table th, .table td{padding:12px;border-bottom:1px solid #eee;text-align:left;}
+  .right{margin-left:auto;}
+  .add-btn{background:linear-gradient(90deg,#4b3df7,#7b4bf6);color:white;border:0;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:700;}
+  .scan-btn{background:linear-gradient(90deg,#1fb88f,#0f9e74);color:white;border:0;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:700;}
+  /* modal */
+  .modal-back{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;z-index:40;}
+  .modal{background:white;padding:20px;border-radius:12px;max-width:560px;width:96%;}
+  .modal h3{margin:0 0 10px 0;}
+  .modal .form-row{margin-top:8px;}
+  /* responsive */
+  @media (max-width:780px){
+    .meta-cards{flex-direction:column;}
+    .stat-grid{grid-template-columns:repeat(2,1fr);}
+    .stat-grid .stat{font-size:14px;}
+    .school-title{font-size:18px;}
+    body{padding:14px;}
+  }
+  @media (max-width:420px){
+    .stat-grid{grid-template-columns:1fr;}
+  }
+  /* small helpers */
+  .muted{color:#747a86;font-size:13px;}
+  .pill{background:#f3f5fb;padding:6px 10px;border-radius:8px;display:inline-block;}
+  .table-empty{padding:18px;text-align:center;color:#889;}
+  .action-btn{padding:8px 10px;border-radius:8px;border:0;cursor:pointer;}
+  .btn-izin{background:#ffd; border:1px solid #f0d; }
+  .btn-alfa{background:#ffeaec;border:1px solid #f5c;}
+  .small{font-size:13px;}
+</style>
+</head>
+<body>
+  <div class="app">
+
+    <!-- LOGIN -->
+    <div id="loginPage" class="card login-wrap center">
+      <img src="" alt="" style="width:72px;height:72px;background:linear-gradient(90deg,#f45,#8e44ff);border-radius:14px;display:block;margin:0 auto;">
+      <div class="brand">Sekolah Karakter Baitul A'laa</div>
+      <div class="sub">Sistem Absensi Digital</div>
+
+      <div style="width:100%;max-width:420px;margin:10px auto;text-align:left;">
+        <label>Username</label>
+        <input id="loginUser" type="text" placeholder="Masukkan username" value="">
+        <label>Password</label>
+        <input id="loginPass" type="password" placeholder="Masukkan password" value="">
+        <div style="margin-top:18px;">
+          <button class="btn" id="loginBtn">Masuk</button>
+        </div>
+        <div style="margin-top:12px;font-size:13px;color:#555;">
+          <strong>Username:</strong> <span class="muted">admin</span> &nbsp; <strong>Password:</strong> <span class="muted">admin</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="mainApp" style="display:none;">
+      <div class="card">
+        <div class="topbar">
+          <div>
+            <div class="school-title">Sekolah Karakter Baitul A'laa</div>
+            <div class="school-sub">Jl. Pendidikan No. 123</div>
+          </div>
+          <div>
+            <button class="btn red" id="logoutBtn">Keluar</button>
+          </div>
+        </div>
+
+        <div class="meta-cards">
+          <div class="meta">
+            <div class="title" id="currentDayName">Senin</div>
+            <div class="sub" id="currentDate">1 Januari 2025</div>
+          </div>
+          <div class="meta green">
+            <div class="title">Total Peserta</div>
+            <div class="sub" id="totalParticipants">0 Siswa</div>
+          </div>
+        </div>
+
+        <div class="days">
+          <div class="day" data-day="Sunday">Minggu</div>
+          <div class="day" data-day="Monday">Senin</div>
+          <div class="day active" data-day="Tuesday">Selasa</div>
+          <div class="day" data-day="Wednesday">Rabu</div>
+          <div class="day" data-day="Thursday">Kamis</div>
+          <div class="day" data-day="Friday">Jumat</div>
+          <div class="day" data-day="Saturday">Sabtu</div>
+        </div>
+      </div>
+
+      <!-- Tabs/content -->
+      <div class="card">
+        <div class="tabs">
+          <div class="tab active" data-tab="absen">Absensi Hari Ini</div>
+          <div class="tab" data-tab="database">Database Peserta</div>
+          <div class="tab" data-tab="rekap">Rekap</div>
+        </div>
+
+        <div id="tabContent" style="margin-top:10px;">
+          <!-- ABSEN -->
+          <div id="absenTab">
+            <div class="controls">
+              <button class="scan-btn" id="scanBtn">📷 Scan Barcode</button>
+              <button class="btn" id="saveAttendanceBtn">💾 Simpan Absensi</button>
+              <button class="btn" id="lihatRekapBtn">📊 Lihat Rekapan</button>
+              <div class="right"></div>
+            </div>
+
+            <div class="stat-grid" id="statusGrid" style="margin-top:14px;">
+              <div class="stat">
+                <div class="small muted">Hadir</div>
+                <div id="countHadir" style="font-size:20px;font-weight:800">0</div>
+              </div>
+              <div class="stat">
+                <div class="small muted">Izin</div>
+                <div id="countIzin" style="font-size:20px;font-weight:800">0</div>
+              </div>
+              <div class="stat">
+                <div class="small muted">Alfa</div>
+                <div id="countAlfa" style="font-size:20px;font-weight:800">0</div>
+              </div>
+              <div class="stat">
+                <div class="small muted">Belum Absen</div>
+                <div id="countBelum" style="font-size:20px;font-weight:800">0</div>
+              </div>
+            </div>
+
+            <table class="table" id="attendanceTable" aria-live="polite">
+              <thead>
+                <tr>
+                  <th style="width:64px">No</th>
+                  <th>Nama Siswa</th>
+                  <th style="width:140px">NISN</th>
+                  <th style="width:160px">Status</th>
+                  <th style="width:140px">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="attendanceTbody"></tbody>
+            </table>
+          </div>
+
+          <!-- DATABASE -->
+          <div id="databaseTab" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <h3>Database Peserta (<span id="dbCount">0</span> siswa)</h3>
+              <button class="add-btn" id="openAddModal">➕ Tambah Data Peserta</button>
+            </div>
+            <table class="table" style="margin-top:12px;">
+              <thead>
+                <tr><th style="width:48px">No</th><th>Nama Siswa</th><th style="width:180px">NISN</th><th style="width:120px">Aksi</th></tr>
+              </thead>
+              <tbody id="dbTbody"></tbody>
+            </table>
+            <div id="dbEmpty" class="table-empty" style="display:none">Belum ada data peserta. Klik tombol "Tambah Data Peserta" untuk menambahkan.</div>
+          </div>
+
+          <!-- REKAP -->
+          <div id="rekapTab" style="display:none;">
+            <h3>Rekap Kehadiran</h3>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;">
+              <div>
+                <label>Pilih Bulan</label><br>
+                <input type="month" id="rekapMonth" />
+              </div>
+              <div style="align-self:end;">
+                <button class="btn" id="rekapViewBtn">Lihat Rekap</button>
+                <button class="btn" id="rekapExportBtn">Unduh CSV</button>
+                <button class="btn ghost" id="rekapPrintBtn">Cetak</button>
+              </div>
+            </div>
+
+            <div id="rekapResult" style="margin-top:12px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Modal templates -->
+  <div id="modalRoot"></div>
+
+<script>
+/* ======= Data model using localStorage =======
+participants: [{nisn, name}]
+attendance: { "YYYY-MM-DD": { nisn: status } }
+status: "hadir" | "izin" | "alfa" | "belum"
+============================================ */
+
+const STORAGE_KEYS = {
+  PARTICIPANTS: 'skba_participants',
+  ATTENDANCE: 'skba_attendance'
+};
+
+function loadParticipants(){
+  let raw = localStorage.getItem(STORAGE_KEYS.PARTICIPANTS);
+  if (!raw) {
+    // Preload sample 10 peserta
+    const sample = [
+      {nisn:'1001', name:'Ahmad Ramadhan'},
+      {nisn:'1002', name:'Siti Aisyah'},
+      {nisn:'1003', name:'Budi Santoso'},
+      {nisn:'1004', name:'Dina Putri'},
+      {nisn:'1005', name:'Fahri Nur'},
+      {nisn:'1006', name:'Rina Lestari'},
+      {nisn:'1007', name:'Joko Prasetyo'},
+      {nisn:'1008', name:'Maya Sari'},
+      {nisn:'1009', name:'Harianto'},
+      {nisn:'1010', name:'Anisa Putri'}
+    ];
+    localStorage.setItem(STORAGE_KEYS.PARTICIPANTS, JSON.stringify(sample));
+    return sample;
+  }
+  try { return JSON.parse(raw) } catch(e){ return []; }
+}
+function saveParticipants(list){ localStorage.setItem(STORAGE_KEYS.PARTICIPANTS, JSON.stringify(list)); }
+function loadAttendance(){ let raw=localStorage.getItem(STORAGE_KEYS.ATTENDANCE); return raw?JSON.parse(raw):{}; }
+function saveAttendance(obj){ localStorage.setItem(STORAGE_KEYS.ATTENDANCE, JSON.stringify(obj)); }
+
+/* ======= Utilities ======= */
+function formatDate(d){
+  const opts={weekday:'long',year:'numeric',month:'long',day:'numeric'};
+  return new Date(d).toLocaleDateString('id-ID', opts);
+}
+function toISODate(d){
+  const dt = new Date(d);
+  // produce YYYY-MM-DD
+  const y=dt.getFullYear();
+  const m=('0'+(dt.getMonth()+1)).slice(-2);
+  const day=('0'+dt.getDate()).slice(-2);
+  return `${y}-${m}-${day}`;
+}
+function todayISO(){ return toISODate(new Date()); }
+function isAllowedDay(dayName){
+  // allow only Monday, Tuesday, Friday
+  return ['Monday','Tuesday','Friday'].includes(dayName);
+}
+
+/* ======== App state ======== */
+let participants = loadParticipants();
+let attendance = loadAttendance();
+let selectedDay = (new Date()).toLocaleDateString('en-US', {weekday:'long'}); // e.g., Tuesday
+let selectedDateISO = todayISO();
+let currentTab='absen';
+
+/* ======= DOM refs ======= */
+const loginPage = document.getElementById('loginPage');
+const mainApp = document.getElementById('mainApp');
+const loginBtn = document.getElementById('loginBtn');
+const logoutBtn = document.getElementById('logoutBtn');
+const loginUser = document.getElementById('loginUser');
+const loginPass = document.getElementById('loginPass');
+
+const dayEls = document.querySelectorAll('.day');
+const currentDayName = document.getElementById('currentDayName');
+const currentDate = document.getElementById('currentDate');
+const totalParticipants = document.getElementById('totalParticipants');
+const dbCount = document.getElementById('dbCount');
+
+const tabEls = document.querySelectorAll('.tab');
+const absenTab = document.getElementById('absenTab');
+const databaseTab = document.getElementById('databaseTab');
+const rekapTab = document.getElementById('rekapTab');
+
+const scanBtn = document.getElementById('scanBtn');
+const saveAttendanceBtn = document.getElementById('saveAttendanceBtn');
+const lihatRekapBtn = document.getElementById('lihatRekapBtn');
+
+const attendanceTbody = document.getElementById('attendanceTbody');
+const dbTbody = document.getElementById('dbTbody');
+const dbEmpty = document.getElementById('dbEmpty');
+
+const countHadir = document.getElementById('countHadir');
+const countIzin = document.getElementById('countIzin');
+const countAlfa = document.getElementById('countAlfa');
+const countBelum = document.getElementById('countBelum');
+
+const openAddModal = document.getElementById('openAddModal');
+
+const modalRoot = document.getElementById('modalRoot');
+
+const rekapMonth = document.getElementById('rekapMonth');
+const rekapViewBtn = document.getElementById('rekapViewBtn');
+const rekapResult = document.getElementById('rekapResult');
+const rekapExportBtn = document.getElementById('rekapExportBtn');
+const rekapPrintBtn = document.getElementById('rekapPrintBtn');
+const lihatRekapBtnElem = document.getElementById('lihatRekapBtn');
+
+/* ======= Login logic (simple) ======= */
+loginBtn.addEventListener('click', ()=>{
+  const user = loginUser.value.trim();
+  const pass = loginPass.value.trim();
+  if (user==='admin' && pass==='admin'){
+    loginPage.style.display='none';
+    mainApp.style.display='';
+    initApp();
+  } else {
+    alert('Username atau password salah. Gunakan admin / admin.');
+  }
+});
+logoutBtn.addEventListener('click', ()=>{
+  if (confirm('Keluar?')) {
+    // return to login
+    mainApp.style.display='none';
+    loginPage.style.display='';
+    loginPass.value=''; loginUser.value='';
+  }
+});
+
+/* ======= Init UI ======= */
+function initApp(){
+  participants = loadParticipants();
+  attendance = loadAttendance();
+  // select today's day & date
+  const dt = new Date();
+  selectedDay = dt.toLocaleDateString('en-US',{weekday:'long'});
+  selectedDateISO = toISODate(dt);
+  // mark day button active
+  dayEls.forEach(d=>{
+    d.classList.remove('active');
+    if (d.dataset.day === selectedDay) d.classList.add('active');
+    // disable non-allowed
+    if (!isAllowedDay(d.dataset.day)) d.classList.add('disabled');
+    else d.classList.remove('disabled');
+  });
+  updateHeader();
+  renderParticipantsDB();
+  switchTab('absen');
+  // set sample month default
+  const y = dt.getFullYear(); const m = ('0'+(dt.getMonth()+1)).slice(-2);
+  rekappref = `${y}-${m}`; rekappref;
+  rekappref;
+}
+
+/* ======= Header & Day selection ======= */
+function updateHeader(){
+  currentDayName.textContent = (new Date(selectedDateISO)).toLocaleDateString('id-ID',{weekday:'long'});
+  currentDate.textContent = formatDate(selectedDateISO);
+  totalParticipants.textContent = participants.length + ' Siswa';
+  dbCount.textContent = participants.length;
+  renderAttendance();
+}
+
+dayEls.forEach(el=>{
+  el.addEventListener('click', ()=>{
+    const day = el.dataset.day;
+    if (!isAllowedDay(day)) return; // only allow certain days
+    dayEls.forEach(d=>d.classList.remove('active'));
+    el.classList.add('active');
+    // set date to next nearest date with that weekday
+    // We'll map to current week's chosen day
+    const today = new Date();
+    const targetIndex = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].indexOf(day);
+    const todayIndex = today.getDay();
+    // compute delta in days within current week (allow negative -> go backward in week)
+    let delta = targetIndex - todayIndex;
+    const chosenDate = new Date();
+    chosenDate.setDate(today.getDate() + delta);
+    selectedDateISO = toISODate(chosenDate);
+    selectedDay = day;
+    updateHeader();
+  });
+});
+
+/* ======= Tabs ======= */
+tabEls.forEach(t=>{
+  t.addEventListener('click', ()=> switchTab(t.dataset.tab));
+});
+
+function switchTab(tab){
+  currentTab = tab;
+  tabEls.forEach(x=>x.classList.toggle('active', x.dataset.tab===tab));
+  absenTab.style.display = tab==='absen' ? '' : 'none';
+  databaseTab.style.display = tab==='database' ? '' : 'none';
+  rekapTab.style.display = tab==='rekap' ? '' : 'none';
+}
+
+/* ======= Participants DB UI ======= */
+function renderParticipantsDB(){
+  dbTbody.innerHTML = '';
+  if (participants.length===0) {
+    dbEmpty.style.display='block';
+  } else dbEmpty.style.display='none';
+  participants.forEach((p,i)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${i+1}</td><td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.nisn)}</td>
+      <td><button class="action-btn" data-nisn="${p.nisn}" onclick="removeParticipant('${p.nisn}')">Hapus</button></td>`;
+    dbTbody.appendChild(tr);
+  });
+  dbCount.textContent = participants.length;
+  totalParticipants.textContent = participants.length + ' Siswa';
+  renderAttendance(); // ensure attendance table uses participants
+}
+
+window.removeParticipant = function(nisn){
+  if (!confirm('Hapus peserta dengan NISN '+nisn+' ?')) return;
+  participants = participants.filter(p=>p.nisn!==nisn);
+  saveParticipants(participants);
+  renderParticipantsDB();
+};
+
+/* ======= Attendance UI ======= */
+function ensureAttendanceForDate(dateISO){
+  if (!attendance[dateISO]) {
+    attendance[dateISO] = {};
+    // default status is belum for all participants, we don't prefill keys (we will compute Belum)
+  }
+}
+function renderAttendance(){
+  ensureAttendanceForDate(selectedDateISO);
+  const dayAtt = attendance[selectedDateISO] || {};
+  attendanceTbody.innerHTML = '';
+  let hadir=0, izin=0, alfa=0;
+  participants.forEach((p,i)=>{
+    const status = dayAtt[p.nisn] || 'belum';
+    if (status==='hadir') hadir++;
+    if (status==='izin') izin++;
+    if (status==='alfa') alfa++;
+    const tr = document.createElement('tr');
+    const statusLabel = statusLabelHtml(status);
+    tr.innerHTML = `<td>${i+1}</td>
+      <td>${escapeHtml(p.name)}</td>
+      <td>${escapeHtml(p.nisn)}</td>
+      <td>${statusLabel}</td>
+      <td>
+        <button class="action-btn" onclick="setStatus('${p.nisn}','hadir')">Hadir</button>
+        <button class="action-btn" onclick="setStatus('${p.nisn}','izin')">Izin</button>
+        <button class="action-btn" onclick="setStatus('${p.nisn}','alfa')">Alfa</button>
+      </td>`;
+    attendanceTbody.appendChild(tr);
+  });
+  const total = participants.length;
+  const belum = total - (hadir+izin+alfa);
+  countHadir.textContent=hadir;
+  countIzin.textContent=izin;
+  countAlfa.textContent=alfa;
+  countBelum.textContent=belum;
+}
+
+function statusLabelHtml(st){
+  if (st==='hadir') return '<span style="color:#067a52;font-weight:800">Hadir</span>';
+  if (st==='izin') return '<span style="color:#c48b00;font-weight:800">Izin</span>';
+  if (st==='alfa') return '<span style="color:#d03434;font-weight:800">Alfa</span>';
+  return '<span class="muted">Belum Absen</span>';
+}
+
+window.setStatus = function(nisn, status){
+  ensureAttendanceForDate(selectedDateISO);
+  attendance[selectedDateISO][nisn] = status;
+  saveAttendance(attendance);
+  renderAttendance();
+};
+
+/* ======= Add Participant Modal ======= */
+openAddModal.addEventListener('click', ()=> showAddModal());
+
+function showAddModal(){
+  const html = `
+    <div class="modal-back" id="addModal">
+      <div class="modal">
+        <h3>Tambah Data Peserta</h3>
+        <div class="form-row"><label>Nama Lengkap</label><input id="newName" type="text" placeholder="Masukkan nama siswa"></div>
+        <div class="form-row"><label>NISN</label><input id="newNISN" type="text" placeholder="Masukkan NISN unik"></div>
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+          <button class="btn" id="saveNewBtn">Simpan</button>
+          <button class="btn ghost" id="cancelNewBtn">Batal</button>
+        </div>
+      </div>
+    </div>`;
+  modalRoot.innerHTML = html;
+  document.getElementById('cancelNewBtn').addEventListener('click', ()=> modalRoot.innerHTML='');
+  document.getElementById('saveNewBtn').addEventListener('click', ()=>{
+    const name = document.getElementById('newName').value.trim();
+    const nisn = document.getElementById('newNISN').value.trim();
+    if (!name || !nisn){ alert('Nama dan NISN wajib diisi'); return; }
+    // check unique nisn
+    if (participants.some(p=>p.nisn===nisn)){ alert('NISN sudah ada'); return; }
+    participants.push({nisn, name});
+    saveParticipants(participants);
+    modalRoot.innerHTML='';
+    renderParticipantsDB();
+    alert('Peserta disimpan ke database.');
+  });
+}
+
+/* ======= Scanner (ZXing) ======= */
+let codeReader = null;
+let activeStream = null;
+scanBtn.addEventListener('click', async ()=>{
+  // open modal with video element
+  const html = `
+    <div class="modal-back" id="scanModal">
+      <div class="modal">
+        <h3>Scan Barcode / QR (Arahkan ke NISN)</h3>
+        <div style="margin-top:10px;">
+          <video id="videoPreview" style="width:100%;border-radius:8px;background:#000"></video>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end;">
+          <button class="btn" id="stopScanBtn">Selesai</button>
+        </div>
+      </div>
+    </div>`;
+  modalRoot.innerHTML = html;
+  const videoElem = document.getElementById('videoPreview');
+  try{
+    // start scanner
+    codeReader = new ZXing.BrowserMultiFormatReader();
+    const devices = await ZXing.BrowserCodeReader.listVideoInputDevices();
+    // choose first rear camera if available
+    let chosen = devices.length ? devices[0].deviceId : undefined;
+    // try to pick a device labeled 'back' if possible
+    for(const d of devices){
+      if (d.label && /back|rear|environment/i.test(d.label)){ chosen = d.deviceId; break; }
+    }
+    const constraints = {video:{deviceId: chosen ? {exact: chosen} : undefined, facingMode: "environment"}};
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    activeStream = stream;
+    videoElem.srcObject = stream;
+    videoElem.play();
+
+    // decode continuously
+    codeReader.decodeFromVideoDevice(chosen || null, videoElem, (result, err) => {
+      if (result) {
+        const text = result.getText();
+        handleScanResult(text);
+      }
+      // ignore errors (no result)
+    });
+  }catch(e){
+    console.error(e);
+    alert('Gagal mengakses kamera. Pastikan browser diberi izin dan koneksi aman (https).');
+    modalRoot.innerHTML='';
+  }
+
+  document.getElementById('stopScanBtn').addEventListener('click', ()=>{
+    stopScanner();
+    modalRoot.innerHTML='';
+  });
+});
+
+function stopScanner(){
+  try{
+    if (codeReader) { codeReader.reset(); codeReader = null; }
+    if (activeStream){
+      activeStream.getTracks().forEach(t=>t.stop());
+      activeStream = null;
+    }
+  }catch(e){ console.warn(e); }
+}
+
+function handleScanResult(text){
+  // assume barcode content is the NISN
+  const content = text.trim();
+  // find participant with this NISN
+  const found = participants.find(p=>p.nisn===content);
+  if (!found){
+    // show prompt to add or ignore
+    if (confirm('NISN "'+content+'" tidak ditemukan dalam database. Tambah sebagai peserta baru?')){
+      participants.push({nisn: content, name: 'Nama belum diisi'});
+      saveParticipants(participants);
+      renderParticipantsDB();
+      // set hadir
+      setStatus(content, 'hadir');
+      alert('Peserta baru dibuat (nama: "Nama belum diisi"). Silakan edit di Database Peserta.');
+    } else {
+      alert('Scan diabaikan.');
+    }
+  } else {
+    setStatus(content, 'hadir');
+    // small visual feedback
+    // stop scanner for a moment so admin sees result
+    // keep scanning? We'll beep and show message
+    alert('Terkunci: ' + found.name + ' — Hadir');
+  }
+}
+
+/* ======= Save attendance button ======= */
+saveAttendanceBtn.addEventListener('click', ()=>{
+  // attendance object already mutated on setStatus; ensure saved
+  saveAttendance(attendance);
+  alert('Absensi untuk ' + formatDate(selectedDateISO) + ' disimpan.');
+});
+
+/* ======= Lihat Rekap quick link ======= */
+lihatRekapBtn.addEventListener('click', ()=> switchTab('rekap'));
+
+/* ======= Rekap generation ======= */
+rekapViewBtn.addEventListener('click', ()=>{
+  const monthVal = rekapMonth.value;
+  if (!monthVal){ alert('Pilih bulan terlebih dahulu.'); return; }
+  const [yyyy,mm] = monthVal.split('-');
+  // collect days in that month that are allowed (Mon,Tue,Fri)
+  const start = new Date(Number(yyyy), Number(mm)-1, 1);
+  const end = new Date(Number(yyyy), Number(mm), 0);
+  // table header by date
+  let html = '<div style="overflow:auto;"><table class="table"><thead><tr><th>Tanggal</th><th>Hari</th><th>Hadir</th><th>Izin</th><th>Alfa</th><th>Belum</th></tr></thead><tbody>';
+  for(let d=1; d<=end.getDate(); d++){
+    const cur = new Date(Number(yyyy), Number(mm)-1, d);
+    const dayName = cur.toLocaleDateString('en-US',{weekday:'long'});
+    if (!isAllowedDay(dayName)) continue;
+    const iso = toISODate(cur);
+    const dayAtt = attendance[iso] || {};
+    let hadir=0, izin=0, alfa=0;
+    participants.forEach(p=>{
+      const st = dayAtt[p.nisn] || 'belum';
+      if (st==='hadir') hadir++;
+      if (st==='izin') izin++;
+      if (st==='alfa') alfa++;
+    });
+    const belum = participants.length - (hadir+izin+alfa);
+    html += `<tr><td>${formatDate(iso)}</td><td>${cur.toLocaleDateString('id-ID',{weekday:'long'})}</td><td>${hadir}</td><td>${izin}</td><td>${alfa}</td><td>${belum}</td></tr>`;
+  }
+  html += '</tbody></table></div>';
+  rekapResult.innerHTML = html;
+});
+
+rekapExportBtn.addEventListener('click', ()=>{
+  const monthVal = rekapMonth.value;
+  if (!monthVal){ alert('Pilih bulan terlebih dahulu.'); return; }
+  const [yyyy,mm] = monthVal.split('-');
+  const start = new Date(Number(yyyy), Number(mm)-1, 1);
+  const end = new Date(Number(yyyy), Number(mm), 0);
+  let csv = 'Tanggal,Hari,NISN,Nama,Status\n';
+  for(let d=1; d<=end.getDate(); d++){
+    const cur = new Date(Number(yyyy), Number(mm)-1, d);
+    const dayName = cur.toLocaleDateString('en-US',{weekday:'long'});
+    if (!isAllowedDay(dayName)) continue;
+    const iso = toISODate(cur);
+    const dayAtt = attendance[iso] || {};
+    participants.forEach(p=>{
+      const st = dayAtt[p.nisn] || 'belum';
+      csv += `"${iso}","${cur.toLocaleDateString('id-ID',{weekday:'long'})}","${p.nisn}","${p.name}","${st}"\n`;
+    });
+  }
+  // download
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download = `rekap-${rekapMonth.value}.csv`;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+});
+
+rekapPrintBtn.addEventListener('click', ()=>{
+  if (!rekapResult.innerHTML) { alert('Silakan lihat rekap terlebih dahulu.'); return; }
+  const w = window.open('', '_blank');
+  w.document.write('<html><head><title>Print Rekap</title><style>body{font-family:Arial;padding:20px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #ddd;padding:8px;text-align:left;}</style></head><body>');
+  w.document.write(rekapResult.innerHTML);
+  w.document.write('</body></html>');
+  w.document.close();
+  w.print();
+});
+
+/* ======= helper: escape html ======= */
+function escapeHtml(unsafe) {
+  return (unsafe+'').replace(/[&<"'>]/g, function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];});
+}
+
+/* ======= Initialize on load for demo convenience ======= */
+document.addEventListener('DOMContentLoaded', ()=>{
+  // show login by default
+  loginPage.style.display='';
+  mainApp.style.display='none';
+  // prefill login fields for convenience
+  loginUser.value='admin';
+  loginPass.value='admin';
+});
+
+</script>
+</body>
+</html>
